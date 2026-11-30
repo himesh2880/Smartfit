@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartFit | Workout Plan</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header>
+    <h1>SmartFit</h1>
+    <p>Daily Workout Routine, Volume & Completion Log</p>
+</header>
+
+<nav>
+    <a href="/" class="{{ 'active' if active_page == 'dashboard' else '' }}">Dashboard</a>
+    <a href="/bmi" class="{{ 'active' if active_page == 'bmi' else '' }}">BMI Calculator</a>
+    <a href="/workout" class="{{ 'active' if active_page == 'workout' else '' }}">Workout</a>
+    <a href="/nutrition" class="{{ 'active' if active_page == 'nutrition' else '' }}">Nutrition</a>
+    <a href="/progress" class="{{ 'active' if active_page == 'progress' else '' }}">Progress</a>
+</nav>
+
+<main class="dashboard">
+    <h2>Workout Planner</h2>
+    <p>Quick-fill exercises, log optional weight load, and mark sets completed.</p>
+
+    <div class="kpi-grid">
+        <div class="kpi-box">
+            <div class="kpi-title">Completed Sessions</div>
+            <div class="kpi-val">{{ completed_count }} / {{ total_count }}</div>
+            <div class="kpi-sub">Click Done to toggle</div>
+        </div>
+        <div class="kpi-box">
+            <div class="kpi-title">Total Training Volume</div>
+            <div class="kpi-val">{{ total_volume }}</div>
+            <div class="kpi-sub">Combined sets × reps / load</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <p style="margin-bottom: 10px; color: #94a3b8;">Quick Presets:</p>
+        <div class="presets">
+            <button type="button" class="preset-btn" onclick="fillWorkout('Incline Dumbbell Press', 4, 12, 22)">Incline Press (4x12 @ 22kg)</button>
+            <button type="button" class="preset-btn" onclick="fillWorkout('Lat Pulldown', 4, 12, 45)">Lat Pulldown (4x12 @ 45kg)</button>
+            <button type="button" class="preset-btn" onclick="fillWorkout('Bench Press', 4, 10, 50)">Bench Press (4x10 @ 50kg)</button>
+            <button type="button" class="preset-btn" onclick="fillWorkout('Treadmill Running', 1, 20, 0)">Running (1x20)</button>
+        </div>
+
+        <form method="POST">
+            <label for="exercise">Exercise Name</label>
+            <input type="text" id="exercise" name="exercise" placeholder="e.g. Incline Dumbbell Press" required>
+
+            <label for="sets">Sets</label>
+            <input type="number" id="sets" name="sets" min="1" max="50" placeholder="e.g. 4" required>
+
+            <label for="reps">Reps / Minutes</label>
+            <input type="number" id="reps" name="reps" min="1" max="200" placeholder="e.g. 12" required>
+
+            <label for="weight_kg">Weight Used (kg) — Optional</label>
+            <input type="number" id="weight_kg" name="weight_kg" step="0.5" min="0" max="500" placeholder="e.g. 22.5">
+
+            <button type="submit">Add Workout</button>
+        </form>
+    </div>
+
+    <h2 style="margin-top: 35px;">Logged Workouts</h2>
+    {% if workouts %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Exercise</th>
+                    <th>Sets × Reps</th>
+                    <th>Weight</th>
+                    <th>Volume</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for w in workouts %}
+                <tr>
+                    <td>{{ w['date'] }}</td>
+                    <td><strong>{{ w['exercise'] }}</strong></td>
+                    <td>{{ w['sets'] }} × {{ w['reps'] }}</td>
+                    <td>{{ w['weight_kg'] ~ ' kg' if w['weight_kg'] and w['weight_kg'] > 0 else 'Bodyweight' }}</td>
+                    <td>{{ w['volume'] }} {{ w['vol_unit'] }}</td>
+                    <td>
+                        {% if w['completed'] %}
+                            <span class="badge-done">Completed</span>
+                        {% else %}
+                            <span class="badge-pending">Pending</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="/toggle_workout/{{ w['id'] }}" class="btn-toggle">{{ 'Undo' if w['completed'] else 'Done' }}</a>
+                        <a href="/delete_workout/{{ w['id'] }}" class="btn-delete">Delete</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div class="result">
+            <p>No workouts logged yet. Add your first exercise above.</p>
+        </div>
+    {% endif %}
+</main>
+
+<footer>
+    <p>SmartFit Fitness Management System</p>
+</footer>
+
+<script>
+function fillWorkout(name, sets, reps, weightKg) {
+    document.getElementById('exercise').value = name;
+    document.getElementById('sets').value = sets;
+    document.getElementById('reps').value = reps;
+    document.getElementById('weight_kg').value = weightKg > 0 ? weightKg : '';
+}
+</script>
+
+</body>
+</html>

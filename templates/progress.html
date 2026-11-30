@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartFit | Progress History</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<header>
+    <h1>SmartFit</h1>
+    <p>BMI & Weight Progress History</p>
+</header>
+
+<nav>
+    <a href="/" class="{{ 'active' if active_page == 'dashboard' else '' }}">Dashboard</a>
+    <a href="/bmi" class="{{ 'active' if active_page == 'bmi' else '' }}">BMI Calculator</a>
+    <a href="/workout" class="{{ 'active' if active_page == 'workout' else '' }}">Workout</a>
+    <a href="/nutrition" class="{{ 'active' if active_page == 'nutrition' else '' }}">Nutrition</a>
+    <a href="/progress" class="{{ 'active' if active_page == 'progress' else '' }}">Progress</a>
+</nav>
+
+<main class="dashboard">
+    <h2>Fitness Progress & Goal</h2>
+    <p>Set your target weight, track progress, and view your BMI trend.</p>
+
+    <div class="cards">
+        <div class="card">
+            <h3>Set Target Weight</h3>
+            <form method="POST">
+                <label for="target_weight">Target Weight (kg)</label>
+                <input type="number" id="target_weight" name="target_weight" step="0.1" min="20" max="300" value="{{ target_weight }}" required>
+                <button type="submit">Save Target</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3>Goal Status</h3>
+            <p>Target: <strong>{{ target_weight }} kg</strong></p>
+            {% if current_weight is not none %}
+                <p>Latest Weight: <strong>{{ current_weight }} kg</strong></p>
+                <p>
+                    {% if weight_diff > 0 %}
+                        <strong>{{ weight_diff }} kg</strong> above target
+                    {% elif weight_diff < 0 %}
+                        <strong>{{ weight_diff | abs }} kg</strong> below target
+                    {% else %}
+                        Target weight achieved!
+                    {% endif %}
+                </p>
+                <div class="progress-track">
+                    <div id="goalProgressFill" class="progress-fill" data-pct="{{ goal_pct }}"></div>
+                </div>
+            {% else %}
+                <p>Calculate BMI once to compare with your goal.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if history %}
+        <div class="chart-box">
+            <h3 style="color: #00e676; margin-bottom: 15px;">Weight & BMI Trend</h3>
+            <canvas
+                id="progressChart"
+                height="100"
+                data-labels='{{ chart_labels | tojson }}'
+                data-weights='{{ chart_weights | tojson }}'
+                data-bmis='{{ chart_bmis | tojson }}'>
+            </canvas>
+        </div>
+
+        <h2 style="margin-top: 35px;">Saved BMI Records</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Date & Time</th>
+                    <th>Weight (kg)</th>
+                    <th>Height (cm)</th>
+                    <th>BMI</th>
+                    <th>Category</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in history %}
+                <tr>
+                    <td>{{ row['date'] }}</td>
+                    <td>{{ row['weight'] }} kg</td>
+                    <td>{{ row['height'] }} cm</td>
+                    <td><strong>{{ row['bmi'] }}</strong></td>
+                    <td>{{ row['category'] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div class="result">
+            <h3>No BMI records found yet</h3>
+            <p>Go to the <a href="/bmi" style="color: #00e676;">BMI Calculator</a> to record your first entry.</p>
+        </div>
+    {% endif %}
+</main>
+
+<footer>
+    <p>SmartFit Fitness Management System</p>
+</footer>
+
+<script>
+const goalFill = document.getElementById('goalProgressFill');
+if (goalFill) {
+    const pct = Number(goalFill.dataset.pct || 0);
+    goalFill.style.width = `${pct}%`;
+}
+
+const chartCanvas = document.getElementById('progressChart');
+if (chartCanvas) {
+    const labels = JSON.parse(chartCanvas.dataset.labels || '[]');
+    const weights = JSON.parse(chartCanvas.dataset.weights || '[]');
+    const bmis = JSON.parse(chartCanvas.dataset.bmis || '[]');
+
+    new Chart(chartCanvas.getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Weight (kg)',
+                    data: weights,
+                    borderColor: '#00e676',
+                    backgroundColor: 'rgba(0, 230, 118, 0.15)',
+                    tension: 0.3,
+                    fill: true
+                },
+                {
+                    label: 'BMI',
+                    data: bmis,
+                    borderColor: '#38bdf8',
+                    backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                    tension: 0.3,
+                    fill: false
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { labels: { color: '#e2e8f0' } }
+            },
+            scales: {
+                x: { ticks: { color: '#94a3b8' }, grid: { color: '#263444' } },
+                y: { ticks: { color: '#94a3b8' }, grid: { color: '#263444' } }
+            }
+        }
+    });
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartFit Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <header>
+        <h1>SmartFit</h1>
+        <p>Your Fitness. Your Progress. Your Life.</p>
+    </header>
+
+    <nav>
+        <a href="/" class="{{ 'active' if active_page == 'dashboard' else '' }}">Dashboard</a>
+        <a href="/bmi" class="{{ 'active' if active_page == 'bmi' else '' }}">BMI Calculator</a>
+        <a href="/workout" class="{{ 'active' if active_page == 'workout' else '' }}">Workout</a>
+        <a href="/nutrition" class="{{ 'active' if active_page == 'nutrition' else '' }}">Nutrition</a>
+        <a href="/progress" class="{{ 'active' if active_page == 'progress' else '' }}">Progress</a>
+    </nav>
+
+    <main class="dashboard">
+        <div class="hero-banner">
+            <div>
+                <h2>Welcome back, Himesh 💪</h2>
+                <p>SmartFit Command Center — live metrics synced with your local SQLite database.</p>
+            </div>
+            <div class="score-pill">
+                <div class="score-num">{{ fitness_score }}/100</div>
+                <div class="score-label">Daily Fitness Score</div>
+            </div>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-box">
+                <div class="kpi-title">Latest BMI</div>
+                <div class="kpi-val">{{ latest_bmi['bmi'] if latest_bmi else '--' }}</div>
+                <div class="kpi-sub">{{ latest_bmi['category'] if latest_bmi else 'No entry yet' }}</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-title">Workouts Done</div>
+                <div class="kpi-val">{{ completed_count }} / {{ workout_count }}</div>
+                <div class="kpi-sub">Exercises completed</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-title">Calories Logged</div>
+                <div class="kpi-val">{{ total_calories }}</div>
+                <div class="kpi-sub">Goal: {{ calorie_goal }} kcal</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-title">Protein Intake</div>
+                <div class="kpi-val">{{ total_protein }}g</div>
+                <div class="kpi-sub">Target weight: {{ target_weight }} kg</div>
+            </div>
+        </div>
+
+        <section class="cards">
+            <a href="/bmi" class="card-link">
+                <div class="card">
+                    <h3>Body Metrics</h3>
+                    <p>Latest BMI: <strong>{{ latest_bmi['bmi'] if latest_bmi else 'Not recorded' }}</strong></p>
+                    <p>Calculate & log weight, height, and BMI category.</p>
+                </div>
+            </a>
+
+            <a href="/workout" class="card-link">
+                <div class="card">
+                    <h3>Workout Plan</h3>
+                    <p>Completed: <strong>{{ completed_count }} of {{ workout_count }}</strong></p>
+                    <p>Track sets, reps, load volume, and completion status.</p>
+                </div>
+            </a>
+
+            <a href="/nutrition" class="card-link">
+                <div class="card">
+                    <h3>Nutrition & Macros</h3>
+                    <p>Logged: <strong>{{ total_calories }} / {{ calorie_goal }} kcal</strong></p>
+                    <p>
+                        {% if remaining_calories >= 0 %}
+                            {{ remaining_calories }} kcal remaining today
+                        {% else %}
+                            {{ remaining_calories | abs }} kcal over target
+                        {% endif %}
+                    </p>
+                </div>
+            </a>
+
+            <a href="/progress" class="card-link">
+                <div class="card">
+                    <h3>Progress & Goal</h3>
+                    <p>Target Weight: <strong>{{ target_weight }} kg</strong></p>
+                    <p>Monitor weight goal progress and trend graph.</p>
+                </div>
+            </a>
+        </section>
+    </main>
+
+    <footer>
+        <p>SmartFit Fitness Management System</p>
+    </footer>
+
+</body>
+</html>

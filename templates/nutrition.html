@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartFit | Nutrition & Macros</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header>
+    <h1>SmartFit</h1>
+    <p>Daily Calorie & Macro Tracker</p>
+</header>
+
+<nav>
+    <a href="/" class="{{ 'active' if active_page == 'dashboard' else '' }}">Dashboard</a>
+    <a href="/bmi" class="{{ 'active' if active_page == 'bmi' else '' }}">BMI Calculator</a>
+    <a href="/workout" class="{{ 'active' if active_page == 'workout' else '' }}">Workout</a>
+    <a href="/nutrition" class="{{ 'active' if active_page == 'nutrition' else '' }}">Nutrition</a>
+    <a href="/progress" class="{{ 'active' if active_page == 'progress' else '' }}">Progress</a>
+</nav>
+
+<main class="dashboard">
+    <h2>Nutrition & Macros</h2>
+    <p>Log meals with calories and protein/carbs/fats against your daily target.</p>
+
+    <div class="cards" style="margin-bottom: 25px;">
+        <div class="card">
+            <h3>Daily Calorie Goal</h3>
+            <form method="POST">
+                <input type="hidden" name="form_type" value="calorie_goal">
+                <label for="calorie_goal">Target (kcal)</label>
+                <input type="number" id="calorie_goal" name="calorie_goal" min="500" max="10000" value="{{ calorie_goal }}" required>
+                <button type="submit">Update Goal</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3>Calorie & Macro Summary</h3>
+            <p>Consumed: <strong>{{ total_calories }} / {{ calorie_goal }} kcal</strong> ({{ calorie_pct }}%)</p>
+            <p>
+                {% if remaining_calories >= 0 %}
+                    Remaining: <strong>{{ remaining_calories }} kcal</strong>
+                {% else %}
+                    Exceeded by: <strong>{{ remaining_calories | abs }} kcal</strong>
+                {% endif %}
+            </p>
+            <div class="progress-track">
+                <div id="calorieProgressFill" class="progress-fill" data-pct="{{ calorie_pct }}"></div>
+            </div>
+
+            <div class="macro-row">
+                <div class="macro-chip">
+                    <span>Protein</span>
+                    <strong>{{ total_protein }}g</strong>
+                </div>
+                <div class="macro-chip">
+                    <span>Carbs</span>
+                    <strong>{{ total_carbs }}g</strong>
+                </div>
+                <div class="macro-chip">
+                    <span>Fats</span>
+                    <strong>{{ total_fats }}g</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Log a Meal</h3>
+        <p style="margin-bottom: 10px; color: #94a3b8;">Quick Presets:</p>
+        <div class="presets">
+            <button type="button" class="preset-btn" onclick="fillMeal('Breakfast', 'Oats Bowl', 320, 12, 48, 7)">Oats Bowl (320 kcal)</button>
+            <button type="button" class="preset-btn" onclick="fillMeal('Lunch', 'Dal, Roti & Sabzi', 550, 18, 78, 14)">Dal, Roti & Sabzi (550 kcal)</button>
+            <button type="button" class="preset-btn" onclick="fillMeal('Snack', 'Roasted Sprouts', 180, 11, 26, 3)">Roasted Sprouts (180 kcal)</button>
+            <button type="button" class="preset-btn" onclick="fillMeal('Dinner', 'Paneer Bhurji & Roti', 480, 22, 45, 20)">Paneer Bhurji & Roti (480 kcal)</button>
+        </div>
+
+        <form method="POST">
+            <label for="meal_type">Meal Type</label>
+            <select id="meal_type" name="meal_type" required>
+                <option value="Breakfast">Breakfast</option>
+                <option value="Lunch">Lunch</option>
+                <option value="Snack">Snack</option>
+                <option value="Dinner">Dinner</option>
+            </select>
+
+            <label for="food_item">Food Item</label>
+            <input type="text" id="food_item" name="food_item" placeholder="e.g. Oats, Paneer Bhurji" required>
+
+            <label for="calories">Calories (kcal)</label>
+            <input type="number" id="calories" name="calories" min="1" max="5000" placeholder="e.g. 350" required>
+
+            <label for="protein_g">Protein (g) — Optional</label>
+            <input type="number" id="protein_g" name="protein_g" step="0.5" min="0" max="300" placeholder="e.g. 20">
+
+            <label for="carbs_g">Carbs (g) — Optional</label>
+            <input type="number" id="carbs_g" name="carbs_g" step="0.5" min="0" max="500" placeholder="e.g. 45">
+
+            <label for="fats_g">Fats (g) — Optional</label>
+            <input type="number" id="fats_g" name="fats_g" step="0.5" min="0" max="200" placeholder="e.g. 10">
+
+            <button type="submit">Log Meal</button>
+        </form>
+    </div>
+
+    <h2 style="margin-top: 35px;">Meal History</h2>
+    {% if meals %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Meal</th>
+                    <th>Food Item</th>
+                    <th>Calories</th>
+                    <th>Macros (P / C / F)</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in meals %}
+                <tr>
+                    <td>{{ m['date'] }}</td>
+                    <td>{{ m['meal_type'] }}</td>
+                    <td><strong>{{ m['food_item'] }}</strong></td>
+                    <td>{{ m['calories'] }} kcal</td>
+                    <td>{{ m['protein_g'] or 0 }}g / {{ m['carbs_g'] or 0 }}g / {{ m['fats_g'] or 0 }}g</td>
+                    <td><a href="/delete_meal/{{ m['id'] }}" class="btn-delete">Delete</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div class="result">
+            <p>No meals logged yet. Add a food item above.</p>
+        </div>
+    {% endif %}
+</main>
+
+<footer>
+    <p>SmartFit Fitness Management System</p>
+</footer>
+
+<script>
+function fillMeal(mealType, foodItem, calories, protein, carbs, fats) {
+    document.getElementById('meal_type').value = mealType;
+    document.getElementById('food_item').value = foodItem;
+    document.getElementById('calories').value = calories;
+    document.getElementById('protein_g').value = protein;
+    document.getElementById('carbs_g').value = carbs;
+    document.getElementById('fats_g').value = fats;
+}
+
+const calorieFill = document.getElementById('calorieProgressFill');
+if (calorieFill) {
+    const pct = Number(calorieFill.dataset.pct || 0);
+    calorieFill.style.width = `${pct}%`;
+}
+</script>
+
+</body>
+</html>
