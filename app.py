@@ -1,4 +1,5 @@
 from flask import Flask, render_template, request, redirect, url_for
+import os
 import sqlite3
 from datetime import datetime
 
@@ -331,20 +332,3 @@ def progress():
     chart_rows = list(reversed(history))
     chart_labels = [row['date'] for row in chart_rows]
     chart_weights = [row['weight'] for row in chart_rows]
-    chart_bmis = [row['bmi'] for row in chart_rows]
-
-    return render_template(
-        'progress.html',
-        active_page='progress',
-        history=history,
-        target_weight=target_weight,
-        current_weight=current_weight,
-        weight_diff=weight_diff,
-        goal_pct=goal_pct,
-        chart_labels=chart_labels,
-        chart_weights=chart_weights,
-        chart_bmis=chart_bmis
-    )
-
-if __name__ == '__main__':
-    app.run(debug=True)
